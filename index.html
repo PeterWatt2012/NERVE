@@ -1,0 +1,692 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NERVE | The Game</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #070707;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+:root {
+    --red: #ff1744;
+    --panel: #121212;
+}
+
+header {
+    height: 75px;
+    border-bottom: 1px solid #333;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 30px;
+}
+
+.logo {
+    color: var(--red);
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: 5px;
+}
+
+.status {
+    color: #00e58b;
+    font-size: 11px;
+}
+
+.layout {
+    display: flex;
+    min-height: calc(100vh - 75px);
+}
+
+nav {
+    width: 210px;
+    background: #101010;
+    padding: 25px 12px;
+    flex-shrink: 0;
+}
+
+nav button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 16px;
+    margin-bottom: 5px;
+    background: transparent;
+    color: #ddd;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+nav button:hover {
+    background: #351019;
+    color: var(--red);
+}
+
+main {
+    flex: 1;
+    padding: 35px;
+    min-width: 0;
+}
+
+h1 {
+    font-size: 30px;
+    letter-spacing: 2px;
+}
+
+h2 {
+    color: var(--red);
+    font-size: 17px;
+}
+
+p { color: #aaa; line-height: 1.6; }
+
+.panel {
+    background: var(--panel);
+    border: 1px solid #292929;
+    padding: 23px;
+    margin: 15px 0;
+    border-radius: 5px;
+}
+
+.hero {
+    background: linear-gradient(110deg, #26000b, #111);
+    border: 1px solid #591025;
+    padding: 45px 30px;
+    margin-bottom: 25px;
+}
+
+.hero h1 {
+    font-size: 42px;
+    color: var(--red);
+    letter-spacing: 5px;
+}
+
+button.action {
+    background: var(--red);
+    color: white;
+    border: none;
+    padding: 13px 20px;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 5px 4px 5px 0;
+}
+
+button.action:hover { background: #bd002c; }
+
+button.secondary {
+    background: #252525;
+    color: white;
+    border: 1px solid #444;
+    padding: 12px 17px;
+    cursor: pointer;
+}
+
+input, select {
+    background: #202020;
+    border: 1px solid #444;
+    padding: 13px;
+    color: white;
+    width: 100%;
+    margin: 8px 0 15px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 15px;
+}
+
+.mission {
+    background: #141414;
+    border: 1px solid #333;
+    padding: 20px;
+    border-radius: 5px;
+}
+
+.mission h2 { margin-top: 0; }
+
+.points {
+    color: var(--red);
+    font-weight: bold;
+}
+
+.completed { color: #00e58b; }
+
+.hidden { display: none !important; }
+
+.feed {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.feed-item {
+    padding: 12px;
+    border-bottom: 1px solid #292929;
+    color: #ccc;
+    font-size: 13px;
+}
+
+.big-number {
+    color: var(--red);
+    font-size: 35px;
+    font-weight: bold;
+}
+
+footer {
+    color: #555;
+    font-size: 11px;
+    padding: 20px;
+    text-align: center;
+}
+
+@media(max-width: 650px) {
+    .layout { display: block; }
+    nav { width: 100%; display: flex; overflow-x: auto; }
+    nav button { min-width: 120px; }
+    main { padding: 18px; }
+    .hero h1 { font-size: 30px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">NERVE</div>
+    <div class="status" id="connection">● DEMO MODE</div>
+</header>
+
+<div class="layout">
+
+<nav>
+    <button onclick="showPage('home')">HOME</button>
+    <button onclick="showPage('missions')">MISSIONS</button>
+    <button onclick="showPage('leaderboard')">LEADERBOARD</button>
+    <button onclick="showPage('watch')">WATCHERS</button>
+    <button onclick="showPage('profile')">PROFILE</button>
+</nav>
+
+<main>
+
+<!-- HOME -->
+
+<section id="home">
+
+<div class="hero">
+    <h1>THE GAME IS YOURS.</h1>
+    <p>Enter the world of NERVE.</p>
+    <button class="action" onclick="showPage('missions')">
+        ENTER THE GAME
+    </button>
+</div>
+
+<div class="grid">
+
+<div class="panel">
+    <h2>PLAYERS ONLINE</h2>
+    <div class="big-number" id="playerCount">0</div>
+</div>
+
+<div class="panel">
+    <h2>YOUR SCORE</h2>
+    <div class="big-number" id="score">0</div>
+</div>
+
+<div class="panel">
+    <h2>YOUR MODE</h2>
+    <div id="modeDisplay">NOT JOINED</div>
+</div>
+
+</div>
+
+<div class="panel">
+    <h2>JOIN THE GAME</h2>
+
+    <label>Choose your username</label>
+    <input id="username" maxlength="20" placeholder="Enter username">
+
+    <label>Choose your mode</label>
+    <select id="mode">
+        <option value="PLAYER">PLAYER</option>
+        <option value="WATCHER">WATCHER</option>
+    </select>
+
+    <label>Game room</label>
+    <input id="room" maxlength="20" value="NERVE">
+
+    <button class="action" onclick="joinGame()">JOIN NERVE</button>
+    <p id="joinMessage">Join a room to begin.</p>
+</div>
+
+</section>
+
+<!-- MISSIONS -->
+
+<section id="missions" class="hidden">
+
+<h1>MISSIONS</h1>
+<p>Complete safe challenges to earn points.</p>
+
+<div class="grid" id="missionList"></div>
+
+</section>
+
+<!-- LEADERBOARD -->
+
+<section id="leaderboard" class="hidden">
+
+<h1>LEADERBOARD</h1>
+<p>Live players in your room.</p>
+
+<div class="panel">
+    <div id="leaderboardList">Join a room to see players.</div>
+</div>
+
+</section>
+
+<!-- WATCHERS -->
+
+<section id="watch" class="hidden">
+
+<h1>WATCHER MODE</h1>
+<p>Watch activity happening in your game room.</p>
+
+<div class="grid">
+    <div class="panel">
+        <h2>LIVE PLAYERS</h2>
+        <div class="big-number" id="watchCount">0</div>
+    </div>
+    <div class="panel">
+        <h2>GAME STATUS</h2>
+        <p id="watchStatus">Waiting for players...</p>
+    </div>
+</div>
+
+<div class="panel">
+    <h2>LIVE ACTIVITY FEED</h2>
+    <div class="feed" id="activityFeed">
+        <div class="feed-item">Welcome to NERVE.</div>
+    </div>
+</div>
+
+</section>
+
+<!-- PROFILE -->
+
+<section id="profile" class="hidden">
+
+<h1>YOUR PROFILE</h1>
+
+<div class="panel">
+    <h2>USERNAME</h2>
+    <p id="profileName">Not joined</p>
+
+    <h2>GAME MODE</h2>
+    <p id="profileMode">Not joined</p>
+
+    <h2>TOTAL SCORE</h2>
+    <div class="big-number" id="profileScore">0</div>
+
+    <h2>MISSIONS COMPLETED</h2>
+    <p id="profileCompleted">0</p>
+</div>
+
+</section>
+
+<footer>
+    NERVE ONLINE | UNOFFICIAL FAN-INSPIRED PROJECT
+</footer>
+
+</main>
+</div>
+
+<script>
+
+// ==================================
+// SUPABASE CONNECTION
+// ==================================
+
+const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
+const SUPABASE_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
+
+let db = null;
+let channel = null;
+let username = "";
+let mode = "";
+let room = "NERVE";
+let points = 0;
+let completed = [];
+let onlineUsers = [];
+let connected = false;
+
+// ==================================
+// MISSIONS
+// ==================================
+
+const missions = [
+    {
+        name: "PHOTO MISSION",
+        description: "Take a creative photograph of an everyday object.",
+        points: 100
+    },
+    {
+        name: "MEMORY TEST",
+        description: "Remember ten everyday objects.",
+        points: 150
+    },
+    {
+        name: "CREATIVE MODE",
+        description: "Draw a futuristic city in five minutes.",
+        points: 200
+    },
+    {
+        name: "TRIVIA ROUND",
+        description: "Answer five general knowledge questions.",
+        points: 100
+    },
+    {
+        name: "DESIGN MISSION",
+        description: "Design a logo for a fictional company.",
+        points: 250
+    },
+    {
+        name: "OBSERVATION TEST",
+        description: "Find five interesting details around you.",
+        points: 150
+    }
+];
+
+function renderMissions() {
+    const list = document.getElementById("missionList");
+    list.innerHTML = "";
+
+    missions.forEach((mission, index) => {
+        const done = completed.includes(index);
+
+        const card = document.createElement("div");
+        card.className = "mission";
+
+        const heading = document.createElement("h2");
+        heading.textContent = mission.name;
+
+        const description = document.createElement("p");
+        description.textContent = mission.description;
+
+        const reward = document.createElement("div");
+        reward.className = "points";
+        reward.textContent = mission.points + " POINTS";
+
+        const button = document.createElement("button");
+        button.className = done ? "secondary" : "action";
+        button.textContent = done ? "COMPLETED" : "COMPLETE";
+
+        button.disabled = done || mode !== "PLAYER";
+
+        if (done) button.classList.add("completed");
+
+        button.onclick = () => completeMission(index);
+
+        card.append(heading, description, reward, button);
+        list.appendChild(card);
+    });
+}
+
+// ==================================
+// NAVIGATION
+// ==================================
+
+function showPage(page) {
+    document.querySelectorAll("main section").forEach(section => {
+        section.classList.add("hidden");
+    });
+
+    document.getElementById(page).classList.remove("hidden");
+}
+
+// ==================================
+// JOIN GAME
+// ==================================
+
+async function joinGame() {
+
+    username = document.getElementById("username").value.trim();
+    mode = document.getElementById("mode").value;
+    room = document.getElementById("room").value.trim().toUpperCase();
+
+    if (!username || !room) {
+        alert("Enter a username and room.");
+        return;
+    }
+
+    if (!/^[a-zA-Z0-9_-]+$/.test(username + room)) {
+        alert("Use only letters, numbers, underscores or hyphens.");
+        return;
+    }
+
+    if (channel) {
+        await channel.unsubscribe();
+        channel = null;
+    }
+
+    document.getElementById("modeDisplay").textContent = mode;
+    document.getElementById("profileName").textContent = username;
+    document.getElementById("profileMode").textContent = mode;
+    document.getElementById("joinMessage").textContent =
+        "Joined room " + room;
+
+    renderMissions();
+    updateScore();
+
+    if (!SUPABASE_URL.startsWith("https://") ||
+        !SUPABASE_KEY.startsWith("sb_publishable_")) {
+        document.getElementById("connection").textContent =
+            "● DEMO MODE - ADD SUPABASE KEYS";
+        addActivity(username + " joined in demo mode.");
+        return;
+    }
+
+    try {
+        if (!db) {
+            db = window.supabase.createClient(
+                SUPABASE_URL,
+                SUPABASE_KEY
+            );
+        }
+
+        channel = db.channel("nerve-room-" + room, {
+            config: {
+                presence: { key: username },
+                broadcast: { self: true }
+            }
+        });
+
+        channel
+            .on("presence", { event: "sync" }, updateOnlineUsers)
+            .on("broadcast", { event: "activity" }, event => {
+                const data = event.payload;
+                addActivity(data.message);
+            });
+
+        await new Promise((resolve, reject) => {
+            channel.subscribe(async status => {
+                if (status === "SUBSCRIBED") {
+                    connected = true;
+                    resolve();
+                } else if (status === "CHANNEL_ERROR" ||
+                           status === "TIMED_OUT") {
+                    reject(new Error("Connection failed"));
+                }
+            });
+        });
+
+        await channel.track({
+            username: username,
+            mode: mode,
+            points: points
+        });
+
+        document.getElementById("connection").textContent =
+            "● CONNECTED ONLINE";
+
+        addActivity(username + " joined the NERVE room.");
+
+        document.getElementById("joinMessage").textContent =
+            "Successfully connected to online room " + room;
+
+    } catch (error) {
+        document.getElementById("connection").textContent =
+            "● CONNECTION ERROR";
+        document.getElementById("joinMessage").textContent =
+            "Could not connect. Check your Supabase settings.";
+        console.error(error);
+    }
+}
+
+// ==================================
+// ONLINE PLAYERS
+// ==================================
+
+function updateOnlineUsers() {
+
+    if (!channel) return;
+
+    const state = channel.presenceState();
+    onlineUsers = [];
+
+    Object.values(state).forEach(entries => {
+        entries.forEach(entry => {
+            onlineUsers.push(entry);
+        });
+    });
+
+    const players = onlineUsers.filter(user =>
+        user.mode === "PLAYER"
+    );
+
+    document.getElementById("playerCount").textContent =
+        players.length;
+
+    document.getElementById("watchCount").textContent =
+        players.length;
+
+    document.getElementById("watchStatus").textContent =
+        players.length + " players currently online.";
+
+    const board = document.getElementById("leaderboardList");
+    board.innerHTML = "";
+
+    players.sort((a, b) => b.points - a.points);
+
+    if (!players.length) {
+        board.textContent = "No players online.";
+    }
+
+    players.forEach((player, index) => {
+        const row = document.createElement("div");
+        row.className = "feed-item";
+        row.textContent =
+            "#" + (index + 1) + "  " +
+            player.username + "  -  " +
+            player.points + " points";
+        board.appendChild(row);
+    });
+}
+
+// ==================================
+// COMPLETE MISSION
+// ==================================
+
+async function completeMission(index) {
+
+    if (mode !== "PLAYER") {
+        alert("Only players can complete missions.");
+        return;
+    }
+
+    if (!connected) {
+        alert("Connect to an online room first.");
+        return;
+    }
+
+    if (completed.includes(index)) return;
+
+    const mission = missions[index];
+
+    if (!confirm("Complete " + mission.name + "?")) return;
+
+    completed.push(index);
+    points += mission.points;
+
+    updateScore();
+    renderMissions();
+
+    if (channel) {
+        await channel.track({
+            username: username,
+            mode: mode,
+            points: points
+        });
+
+        await channel.send({
+            type: "broadcast",
+            event: "activity",
+            payload: {
+                message: username + " completed " +
+                    mission.name + " and earned " +
+                    mission.points + " points!"
+            }
+        });
+    }
+}
+
+// ==================================
+// SCORE
+// ==================================
+
+function updateScore() {
+    document.getElementById("score").textContent = points;
+    document.getElementById("profileScore").textContent = points;
+    document.getElementById("profileCompleted").textContent =
+        completed.length;
+}
+
+// ==================================
+// ACTIVITY FEED
+// ==================================
+
+function addActivity(message) {
+    const feed = document.getElementById("activityFeed");
+    const item = document.createElement("div");
+
+    item.className = "feed-item";
+    item.textContent = "● " + message;
+
+    feed.prepend(item);
+
+    while (feed.children.length > 30) {
+        feed.lastElementChild.remove();
+    }
+}
+
+// ==================================
+// START
+// ==================================
+
+renderMissions();
+updateScore();
+
+</script>
+</body>
+</html>
